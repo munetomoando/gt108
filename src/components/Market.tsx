@@ -132,7 +132,7 @@ function PrefTable({ d }: { d: MatchingDecide }) {
       {[d.left, d.right].map((side, k) => (
         <div key={k} className="pt-wrap">
           <table className="payoff">
-            <thead><tr><th>{k === 0 ? '申し込む側' : '受け入れる側'}</th><th>希望の順（左ほど上位）</th></tr></thead>
+            <thead><tr><th>{d.sides?.[k] ?? (k === 0 ? '申し込む側' : '受け入れる側')}</th><th>希望の順（左ほど上位）</th></tr></thead>
             <tbody>{side.map((s) => <tr key={s.name}><th>{s.name}</th><td className="match-pref">{s.prefs.join(' ＞ ')}</td></tr>)}</tbody>
           </table>
         </div>
@@ -158,7 +158,7 @@ function MatchPicker({ d, value, onChange, disabled }: { d: MatchingDecide; valu
 }
 
 const sameMatch = (a: Match, b: Match) => Object.keys(b).length === Object.keys(a).length && Object.keys(b).every((k) => a[k] === b[k]);
-const showMatch = (m: Match) => Object.entries(m).map(([l, r]) => `${l}–${r}`).join('、');
+export const showMatch = (m: Match) => Object.entries(m).map(([l, r]) => `${l}–${r}`).join('、');
 
 export function MatchingPlay({ d, saved, onSave }: { d: MatchingDecide; saved?: MatchingAnswer; onSave: (a: MatchingAnswer) => void }) {
   const [m, setM] = useState<Match>(saved?.match ?? {});
@@ -170,7 +170,6 @@ export function MatchingPlay({ d, saved, onSave }: { d: MatchingDecide; saved?: 
   const full = d.left.every((l) => m[l.name]);
 
   if (d.mode === 'assign') {
-    const bp = full && oneToOne ? blockingPairs(m, d.left, d.right) : [];
     return (
       <div className="play">
         <PrefTable d={d} />
@@ -180,9 +179,8 @@ export function MatchingPlay({ d, saved, onSave }: { d: MatchingDecide; saved?: 
           <button type="button" className="btn btn-primary" disabled={!full || !oneToOne} onClick={() => { setChecked(true); onSave({ match: m }); }}>この組み合わせで決める</button>
         </div>
         {checked && full && oneToOne && (
-          <p className="note" role="status">
-            あなたの組み合わせ：{showMatch(m)}。{bp.length === 0 ? '互いに今の相手より好きな組は、ありません。' : `互いに今の相手より好きな組が ${bp.length} 組あります（${bp.map((p) => p.join('と')).join('、')}）。`}
-          </p>
+          // 抜け駆けしたい組の有無はここでは見せない（次の判断や、後のステップで学生が自分で探すため）
+          <p className="note" role="status">あなたの組み合わせ：{showMatch(m)}</p>
         )}
       </div>
     );

@@ -76,6 +76,8 @@ export type MatchingDecide = Base & {
   given?: Record<string, string>;
   /** misreport で希望を書き換える左の人の名前 */
   you?: string;
+  /** 希望の表の見出し [左の側, 右の側]。省くと「申し込む側」「受け入れる側」 */
+  sides?: [string, string];
 };
 export type Decide =
   | ChoiceDecide | PredictDecide | NumberDecide | QuizDecide | TableDecide | TextDecide | WriteOutDecide

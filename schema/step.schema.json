@@ -353,6 +353,14 @@
         },
         "you": {
           "type": "string"
+        },
+        "sides": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 2,
+          "maxItems": 2
         }
       },
       "additionalProperties": false,

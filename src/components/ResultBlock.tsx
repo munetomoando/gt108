@@ -6,7 +6,7 @@ import DistChart, { type DistRow } from './DistChart';
 import Markdown from './Markdown';
 import { PayoffView } from './PayoffTable';
 import { TreeView } from './GameTree';
-import { PlotView } from './Market';
+import { PlotView, showMatch } from './Market';
 import { solveTree } from '../game/tree';
 
 /** 本文の {a} を、判断 a の答え（選んだ選択肢の文字・予想の%・数）に置き換える */
@@ -20,6 +20,13 @@ export function fillTemplate(text: string, step: Step, answers: Record<string, u
     if (d.type === 'number') return String(typeof v === 'number' ? v : (v as { value: number }).value);
     if (d.type === 'quiz') return `「${d.options[(v as { value: number }).value].text}」`;
     if (d.type === 'repeat') { const t = (v as { total: number[] }).total; return `あなた ${t[0]}、相手 ${t[1]}`; }
+    if (d.type === 'matching') {
+      const m = v as { match?: Record<string, string>; pair?: string[]; result?: Record<string, string> };
+      const x = m.match ?? m.result;
+      if (x) return showMatch(x);
+      if (m.pair) return `${m.pair[0]}と${m.pair[1]}`;
+      return all;
+    }
     if (d.type === 'chain') return String((v as { total: number }).total);
     if (d.type === 'auction') return String((v as { total: number }).total);
     if (d.type === 'tournament') { const r = (v as { ranking: { name: string }[] }).ranking; return `${r.findIndex((x) => x.name === 'あなた') + 1}位（${r.length}者中）`; }

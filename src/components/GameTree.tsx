@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { Tree, TreeNode } from '../content/types';
 import { decisionNodes, pathOf, solveTree } from '../game/tree';
 
-const LEAF_W = 128;
+const LEAF_W = 108;
 const LEVEL_H = 120;
 const PAD = 40;
 
@@ -56,8 +56,8 @@ export function TreeView({ tree, choice = {}, onPick, wrong = [], path }: {
         {infoGroups.size > 0 && '。点線で結んだ節は、手番の人がどちらの節にいるか分かりません'}
       </p>
       <div className="pt-wrap tree-wrap">
-      {/* 画面が狭いときは8割まで縮め、それより狭ければ横にスクロールする */}
-      <svg className="tree-svg" viewBox={`0 0 ${width} ${height}`} style={{ width: '100%', maxWidth: width, minWidth: Math.round(width * 0.8) }} role="img" aria-label="枝分かれの図">
+      {/* 画面が狭いときは7割まで縮め、それより狭ければ横にスクロールする */}
+      <svg className="tree-svg" viewBox={`0 0 ${width} ${height}`} style={{ width: '100%', maxWidth: width, minWidth: Math.round(width * 0.7) }} role="img" aria-label="枝分かれの図">
         {nodes.filter((n) => n.parent !== undefined).map((n) => {
           const p = byPath.get(n.parent!)!;
           const on = choice[n.parent!] === n.index;
