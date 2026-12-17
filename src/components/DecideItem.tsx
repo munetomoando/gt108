@@ -184,7 +184,10 @@ function WriteOut({ scenes, saved, onSave }: { scenes: string[]; saved?: string[
               <span>{c}</span>
               <input
                 value={rows[i][j]}
-                onChange={(e) => setRows(rows.map((r, a) => (a === i ? r.map((x, b) => (b === j ? e.target.value : x)) : r)))}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  setRows((prev) => prev.map((r, a) => (a === i ? r.map((x, b) => (b === j ? v : x)) : r)));
+                }}
               />
             </label>
           ))}

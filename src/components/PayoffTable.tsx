@@ -97,7 +97,8 @@ export function FillTable({ m, blanks, saved, onSubmit }: { m: Matrix; blanks: [
         aria-label={`${m.rows[r]}・${m.cols[c]}のときの${p === 0 ? m.rowPlayer : m.colPlayer}の数字`}
         value={vals[k]}
         onChange={(e) => {
-          setVals({ ...vals, [k]: e.target.value });
+          const v = e.target.value;
+          setVals((prev) => ({ ...prev, [k]: v }));
           setChecked(false);
         }}
       />
@@ -133,10 +134,12 @@ export function BestTable({ m, saved, onSubmit }: { m: Matrix; saved?: TableAnsw
   m.rows.forEach((_, r) => m.cols.forEach((_, c) => ([0, 1] as const).forEach((p) => b[p][r][c] && truth.add(key(r, c, p)))));
   const wrong = [...new Set([...marks, ...truth])].filter((k) => marks.has(k) !== truth.has(k));
   const toggle = (k: Key) => {
-    const n = new Set(marks);
-    if (n.has(k)) n.delete(k);
-    else n.add(k);
-    setMarks(n);
+    setMarks((prev) => {
+      const n = new Set(prev);
+      if (n.has(k)) n.delete(k);
+      else n.add(k);
+      return n;
+    });
     setChecked(false);
   };
   const submit = () => {
