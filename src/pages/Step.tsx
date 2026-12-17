@@ -9,6 +9,8 @@ import CheckQuiz from '../components/CheckQuiz';
 import Markdown from '../components/Markdown';
 import WeekMap from '../components/WeekMap';
 import { PayoffView } from '../components/PayoffTable';
+import { TreeView } from '../components/GameTree';
+import { PlotView } from '../components/Market';
 
 const STAGES = ['場面', '判断', '結果', '種明かし', '命名', '確認'];
 
@@ -117,6 +119,8 @@ export default function Step() {
         <Stage no={1}>
           <Markdown source={step.scene.text} />
           {step.scene.matrix && <PayoffView m={step.scene.matrix} />}
+          {step.scene.tree && <TreeView tree={step.scene.tree} />}
+          {step.scene.plot && <PlotView p={step.scene.plot} />}
         </Stage>
         <Stage no={2}>
           {step.decide.map((d) => (

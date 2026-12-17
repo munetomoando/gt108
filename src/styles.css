@@ -675,3 +675,53 @@ main { min-height: 70vh; }
 @media print {
   .rule-card { box-shadow: none; break-inside: avoid; }
 }
+
+/* ---------- ゲームの木 ---------- */
+.tree-wrap { overflow-x: auto; }
+.tree-svg { display: block; height: auto; font-family: var(--font-head); }
+.tree-pl { font-weight: 700; }
+.tree-edge { stroke: var(--line-soft); stroke-width: 3; }
+.tree-edge.is-on { stroke: var(--ink); stroke-width: 5; }
+.tree-info { stroke: var(--muted); stroke-width: 2; stroke-dasharray: 6 6; }
+.tree-act rect { fill: var(--surface); stroke: var(--line-soft); stroke-width: 2; }
+.tree-act text { fill: var(--ink); font-size: 14px; font-weight: 700; }
+.tree-act.is-btn { cursor: pointer; }
+.tree-act.is-btn rect { stroke: var(--accent); }
+.tree-act.is-btn:focus-visible rect { stroke: var(--ink); stroke-width: 3; }
+.tree-act.is-btn:focus { outline: none; }
+.tree-act.is-on rect { fill: var(--accent); stroke: var(--accent); }
+.tree-act.is-on text { fill: var(--accent-ink); }
+.tree-node circle { stroke: var(--line); stroke-width: 2; }
+.tree-node.is-ng circle { stroke: var(--yellow); stroke-width: 6; }
+.tree-who { fill: var(--ink); font-size: 13px; font-weight: 700; }
+.tree-pay { font-size: 15px; font-weight: 900; }
+
+/* ---------- 対戦・オークション・マッチング ---------- */
+.play { display: grid; gap: 12px; }
+.play-meta { margin: 0; color: var(--muted); }
+.play-table td, .play-table th { white-space: nowrap; }
+.play-d { color: var(--coral-ink); font-weight: 700; }
+.play-table .is-you th, .play-table .is-you td { background: var(--yellow-soft); font-weight: 700; }
+.play-opt { display: inline-flex; gap: 8px; align-items: center; }
+.play-guess { display: grid; gap: 8px; }
+.chain-list { margin: 0; padding-left: 1.4em; }
+.auction-now { display: grid; gap: 8px; }
+.match-prefs { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.match-pref { text-align: left !important; }
+.match-picker { display: flex; flex-wrap: wrap; gap: 12px; }
+.match-picker select { font: inherit; padding: 6px 10px; border: var(--border); border-radius: var(--r-sm); background: var(--surface); color: var(--ink); }
+.match-order { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; max-width: 360px; }
+.match-order li { display: flex; gap: 8px; align-items: center; padding: 6px 10px; border: 1px solid var(--line-soft); border-radius: var(--r-sm); background: var(--surface); }
+.match-order li span { flex: 1; font-weight: 700; }
+
+/* ---------- グラフ ---------- */
+.plot-svg { display: block; font-family: var(--font-head); }
+.plot-grid { stroke: var(--line-soft); stroke-width: 1; }
+.plot-axis { stroke: var(--ink); stroke-width: 2; }
+.plot-tick { fill: var(--muted); font-size: 12px; }
+.plot-label { fill: var(--ink); font-size: 14px; font-weight: 700; }
+.plot-pt { fill: var(--yellow); stroke: var(--line); stroke-width: 2; }
+.plot-ptlabel { fill: var(--ink); font-size: 13px; font-weight: 700; }
+.plot-legend { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 12px; font-size: .9rem; }
+.plot-legend li { display: flex; align-items: center; gap: 6px; }
+.plot-key { display: inline-block; width: 22px; height: 6px; border-radius: 3px; }

@@ -5,6 +5,9 @@ import { getTally, shares, useTally } from '../store/tally';
 import DistChart, { type DistRow } from './DistChart';
 import Markdown from './Markdown';
 import { PayoffView } from './PayoffTable';
+import { TreeView } from './GameTree';
+import { PlotView } from './Market';
+import { solveTree } from '../game/tree';
 
 /** 本文の {a} を、判断 a の答え（選んだ選択肢の文字・予想の%・数）に置き換える */
 export function fillTemplate(text: string, step: Step, answers: Record<string, unknown>): string {
@@ -16,9 +19,19 @@ export function fillTemplate(text: string, step: Step, answers: Record<string, u
     if (d.type === 'predict' && typeof v === 'number') return `${v}%`;
     if (d.type === 'number') return String(typeof v === 'number' ? v : (v as { value: number }).value);
     if (d.type === 'quiz') return `「${d.options[(v as { value: number }).value].text}」`;
+    if (d.type === 'repeat') { const t = (v as { total: number[] }).total; return `あなた ${t[0]}、相手 ${t[1]}`; }
+    if (d.type === 'chain') return String((v as { total: number }).total);
+    if (d.type === 'auction') return String((v as { total: number }).total);
+    if (d.type === 'tournament') { const r = (v as { ranking: { name: string }[] }).ranking; return `${r.findIndex((x) => x.name === 'あなた') + 1}位（${r.length}者中）`; }
     return all;
   });
 }
+
+/** 数がどの区間に入るか。bins は各区間の上限（最後の区間は上限なし） */
+export const binOf = (x: number, bins: number[]) => {
+  const i = bins.findIndex((b) => x <= b);
+  return i < 0 ? bins.length - 1 : i;
+};
 
 type BotDraw = { theory: number; human: number };
 
@@ -36,6 +49,8 @@ export default function ResultBlock({ step, answers, onSave }: { step: Step; ans
     <div>
       <Markdown source={fillTemplate(step.result.text, step, answers)} />
       {step.result.matrix && <PayoffView m={step.result.matrix} mark={step.result.mark} />}
+      {step.result.tree && <TreeView tree={step.result.tree} choice={solveTree(step.result.tree).choice} path={solveTree(step.result.tree).path} />}
+      {step.result.plot && <PlotView p={step.result.plot} />}
       {bot && draw && typeof answers[bot.decide] === 'number' && (
         <div className="bot-result">
           {(['human', 'theory'] as const).map((k) => {
@@ -64,7 +79,8 @@ export default function ResultBlock({ step, answers, onSave }: { step: Step; ans
         if (seminar) rows.push({ name: 'ゼミの集計', values: seminar, note: `教員の手入力・${counts!.reduce((x, y) => x + y, 0)}人` });
         rows.push({ name: '人間らしい分布', values: r.human, note: r.fictional ? '架空の値' : undefined });
         if (r.theory) rows.push({ name: '理論どおりに考えた場合', values: r.theory });
-        const mine = d?.type === 'choice' && typeof mineRaw === 'number' ? mineRaw : undefined;
+        const num = d?.type === 'number' && mineRaw !== undefined ? (typeof mineRaw === 'number' ? mineRaw : (mineRaw as { value: number }).value) : undefined;
+        const mine = d?.type === 'choice' && typeof mineRaw === 'number' ? mineRaw : num !== undefined && r.bins ? binOf(num, r.bins) : undefined;
         return (
           <div key={r.decide} className="reference">
             {pred && typeof answers[pred.id] === 'number' && (
