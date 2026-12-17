@@ -1,0 +1,113 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "gt108 のステップ",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "week", "title", "star", "scene", "decide", "result", "reveal", "name", "check", "card"],
+  "definitions": {
+    "matrix": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rowPlayer", "colPlayer", "rows", "cols", "cells"],
+      "properties": {
+        "rowPlayer": { "type": "string" },
+        "colPlayer": { "type": "string" },
+        "rows": { "type": "array", "items": { "type": "string" }, "minItems": 2 },
+        "cols": { "type": "array", "items": { "type": "string" }, "minItems": 2 },
+        "cells": { "type": "array", "items": { "type": "array", "items": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 } } }
+      }
+    },
+    "option": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text", "why"],
+      "properties": { "text": { "type": "string" }, "correct": { "type": "boolean" }, "why": { "type": "string" } }
+    },
+    "probs": { "type": "array", "items": { "type": "number", "minimum": 0, "maximum": 1 } },
+    "decide": {
+      "type": "object",
+      "required": ["id", "type", "prompt"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z]$" },
+        "type": { "enum": ["choice", "predict", "number", "quiz", "table", "text", "writeout"] },
+        "prompt": { "type": "string" },
+        "options": { "type": "array" },
+        "unit": { "type": "string" },
+        "min": { "type": "number" },
+        "max": { "type": "number" },
+        "answer": { "type": "number" },
+        "tol": { "type": "number" },
+        "matrix": { "$ref": "#/definitions/matrix" },
+        "mode": { "enum": ["fill", "best", "eliminate"] },
+        "blanks": { "type": "array", "items": { "type": "array", "items": { "type": "integer" }, "minItems": 3, "maxItems": 3 } },
+        "placeholder": { "type": "string" },
+        "scenes": { "type": "array", "items": { "type": "string" } }
+      },
+      "additionalProperties": false,
+      "allOf": [
+        { "if": { "properties": { "type": { "const": "choice" } } }, "then": { "required": ["options"], "properties": { "options": { "type": "array", "items": { "type": "string" }, "minItems": 2 } } } },
+        { "if": { "properties": { "type": { "const": "predict" } } }, "then": { "required": ["options"], "properties": { "options": { "type": "array", "items": { "type": "string" }, "minItems": 2, "maxItems": 2 } } } },
+        { "if": { "properties": { "type": { "const": "quiz" } } }, "then": { "required": ["options"], "properties": { "options": { "type": "array", "items": { "$ref": "#/definitions/option" }, "minItems": 2 } } } },
+        { "if": { "properties": { "type": { "const": "number" } } }, "then": { "required": ["min", "max"] } },
+        { "if": { "properties": { "type": { "const": "table" } } }, "then": { "required": ["matrix", "mode"] } },
+        { "if": { "properties": { "type": { "const": "writeout" } } }, "then": { "required": ["scenes"] } }
+      ]
+    }
+  },
+  "properties": {
+    "id": { "type": "string", "pattern": "^\\d{3}$" },
+    "week": { "type": "integer", "minimum": 1, "maximum": 14 },
+    "title": { "type": "string" },
+    "star": { "type": "boolean" },
+    "scene": {
+      "type": "object", "additionalProperties": false, "required": ["text"],
+      "properties": { "text": { "type": "string" }, "matrix": { "$ref": "#/definitions/matrix" } }
+    },
+    "decide": { "type": "array", "items": { "$ref": "#/definitions/decide" }, "minItems": 1 },
+    "result": {
+      "type": "object", "additionalProperties": false, "required": ["text"],
+      "properties": {
+        "text": { "type": "string" },
+        "matrix": { "$ref": "#/definitions/matrix" },
+        "mark": { "type": "array", "items": { "type": "array", "items": { "type": "integer" }, "minItems": 2, "maxItems": 2 } },
+        "bot": {
+          "type": "object", "additionalProperties": false, "required": ["decide", "matrix", "theory", "human"],
+          "properties": { "decide": { "type": "string" }, "matrix": { "$ref": "#/definitions/matrix" }, "theory": { "$ref": "#/definitions/probs" }, "human": { "$ref": "#/definitions/probs" } }
+        },
+        "reference": {
+          "type": "array",
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["decide", "labels", "theory", "human", "fictional"],
+            "properties": {
+              "decide": { "type": "string" },
+              "labels": { "type": "array", "items": { "type": "string" } },
+              "theory": { "oneOf": [{ "$ref": "#/definitions/probs" }, { "type": "null" }] },
+              "human": { "$ref": "#/definitions/probs" },
+              "fictional": { "type": "boolean" },
+              "source": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "reveal": { "type": "string" },
+    "name": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object", "additionalProperties": false, "required": ["term", "en", "definition", "example"],
+          "properties": { "term": { "type": "string" }, "en": { "type": "string" }, "definition": { "type": "string" }, "example": { "type": "string" } }
+        }
+      ]
+    },
+    "check": {
+      "type": "array", "minItems": 1, "maxItems": 2,
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["question", "options"],
+        "properties": { "question": { "type": "string" }, "options": { "type": "array", "items": { "$ref": "#/definitions/option" }, "minItems": 4, "maxItems": 4 } }
+      }
+    },
+    "card": { "type": ["string", "null"] },
+    "next": { "type": "string" }
+  }
+}

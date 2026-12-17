@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="author" content="安藤至大">
+<title>gt108 第1段階 実装設計</title>
+<style>
+  body { font-family: "Noto Sans JP", sans-serif; background: #fffcf5; color: #1d2140; max-width: 52em; margin: 2em auto; padding: 0 1em; line-height: 1.85; }
+  h1, h2, h3 { font-family: "Zen Maru Gothic", sans-serif; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #1d2140; padding: .4em .6em; vertical-align: top; text-align: left; }
+  th { background: #fff3cf; }
+  code { background: #eef1fd; padding: 0 .3em; border-radius: 4px; }
+  .call { color: #4a4f6a; font-size: .92em; }
+</style>
+</head>
+<body>
+<h1>gt108 第1段階 実装設計</h1>
+<p>2026-12-17 · 安藤至大</p>
+<p>元の設計書：<code>gt108/ゲーム理論108ステップ Web教材 設計書.md</code>（以下「設計書」）。本書は、その「実装は3段階」のうち第1段階を、今回どう作るかを決めたものである。教材の内容・原則・ステップの型は設計書に従い、ここでは繰り返さない。</p>
+
+<h2>1. 目的と理由</h2>
+<p>ゲーム理論を「場面→判断→結果→種明かし→命名→確認」の順で学ぶWeb教材を、R108（da108、<a href="https://munetomoando.github.io/r108/">公開版</a>）と同じ見た目で作る。第1段階では、第1〜2週の16ステップと画面部品を作り、ゼミで1回試せる状態にする。</p>
+
+<h2>2. 今回やること・やらないこと</h2>
+<h3>やること</h3>
+<ul>
+  <li>目次・ステップ画面・進捗画面・鉄則カード一覧・教員の集計入力の5画面</li>
+  <li>ステップ1〜16の内容（JSON）と、それに必要な画面部品</li>
+  <li>★ステップはbot相手と「参考の分布」で完結させる（サーバーなし）</li>
+  <li>進捗の端末内保存（localStorage、キー <code>gt108.v1</code>）</li>
+  <li>GitHub Actions で GitHub Pages に公開する設定（ファイルの用意まで。リポジトリ作成・push は指示を受けてから）</li>
+  <li>ゼミで試すのは16ステップを一通り作ってから。第1週を先に仕上げる段取りはとらない</li>
+</ul>
+<h3>やらないこと（第1段階では）</h3>
+<ul>
+  <li>★の集計サーバー（Cloudflare Workers・D1）、ルームコード、教員画面、完了記録の送信。設計書の未決事項「学生番号を学外のサーバーに置いてよいか」が決まってから作る</li>
+  <li>ゲームの木ビューア・対戦エンジン（第2段階）</li>
+  <li>ステップ17以降の内容（目次には題名だけ出し「準備中」と表示）</li>
+</ul>
+<h3>失敗とみなすこと</h3>
+<ul>
+  <li>R108 と色・書体・部品の形が違って見える</li>
+  <li>用語が「命名」より前に出てくる（設計書の原則1違反）</li>
+  <li>「参考の分布」を、実際のゼミ全員の結果のように見せる</li>
+</ul>
+
+<h2>3. 制約</h2>
+<ul>
+  <li>色・書体・角丸・影は da108 の <code>DESIGN.md</code> と <code>src/styles.css</code> の <code>:root</code> トークンだけを使う。gt108 にも同じ内容の <code>DESIGN.md</code> を置く</li>
+  <li>スマートフォンとPCで使える。幅600px以下の扱いは da108 と同じ</li>
+  <li>動き続ける要素は置かない。<code>prefers-reduced-motion</code> で動きを止める。コントラストは WCAG AA 以上</li>
+  <li>公開先は <code>munetomoando.github.io/gt108/</code>（base は <code>/gt108/</code>）。r108 と同じく<strong>公開リポジトリ</strong>から GitHub Pages で出す（安藤が決定）。試用の時点から URL を知る人は誰でも見られるため、個人情報は一切持たない</li>
+  <li>参考の分布に研究の数値を使う場合は出典を付け、出典のない値は架空と明記する</li>
+</ul>
+
+<h2>4. 作り方の比較（決定済み）</h2>
+<table>
+  <tr><th>案</th><th>長所</th><th>短所</th></tr>
+  <tr><td><strong>1 da108 と同じ Vite＋React＋TypeScript（採用）</strong></td><td>見た目と操作が R108 と確実にそろう。部品を一度作れば108ステップで使い回せる。公開手順も同じ</td><td>ビルドが必要</td></tr>
+  <tr><td>2 ビルドなしの HTML＋JavaScript</td><td>開くだけで動く</td><td>目次・進捗を作り直すことになり、R108 と見た目がずれやすい。部品が増えると直しにくい</td></tr>
+  <tr><td>3 1ステップ1枚の HTML</td><td>最も単純</td><td>進捗の保存や部品の共通化ができない</td></tr>
+</table>
+<p>安藤が案1を選んだ。範囲は「第1段階をサーバーなしで作る」（A案）を選んだ。</p>
+
+<h2>5. 決まっている作り</h2>
+<h3>5.1 フォルダ構成</h3>
+<pre>gt108/
+  index.html  package.json  vite.config.ts  tsconfig.json
+  DESIGN.md                da108 と同じ（題名だけ gt108 に）
+  CLAUDE.md                作業の決まり（da108 のものに倣う）
+  content/weeks.json       14週の題名・鉄則カードの例・各ステップの題名と★の有無（全108件）
+  content/steps/001.json … 016.json
+  schema/step.schema.json  ステップ JSON のスキーマ
+  src/                     App・pages・components・store・content・bots
+  tests/unit/              判定・bot・スキーマの単体テスト（vitest）
+  .github/workflows/ci.yml push でテスト→ビルド→Pages 公開
+  docs/                    本書など</pre>
+<p class="call">da108 から流用するもの：<code>styles.css</code>（トークンと共通部品）、ヘッダー・フッター、HashRouter による画面遷移、進捗ストアの形、ビルドと公開の設定。R 関係（webR、CodeMirror、r108check）は持ってこない。</p>
+
+<h3>5.2 画面</h3>
+<table>
+  <tr><th>画面</th><th>中身</th></tr>
+  <tr><td>目次 <code>#/</code></td><td>5部・14週のカード。各週に8ステップの題名と完了の印、★の印。第3週以降は「準備中」。da108 の目次と同じポップな見た目</td></tr>
+  <tr><td>ステップ <code>#/step/011</code></td><td>上に週の中での位置（3 / 8）。本文は6段を上から順に開いていく。「判断」に答えるまで「結果」以降は出さない。「確認」に正解すると完了（CLEAR!）</td></tr>
+  <tr><td>進捗 <code>#/progress</code></td><td>完了数と週ごとの状況。進捗の書き出し・読み込み（da108 と同じ）</td></tr>
+  <tr><td>鉄則カード <code>#/cards</code></td><td>集めた鉄則カードの一覧。印刷できる</td></tr>
+  <tr><td>教員の集計入力 <code>#/tally/001</code></td><td>★ステップごとに、教員が挙手などで数えた人数（予測の平均など数値の場合はその値）を入れ、投影用の大きな表示で参考の分布と並べる。入力は教員の端末の localStorage にだけ保存する。目次からは目立たない場所（フッター）にリンクを置く</td></tr>
+</table>
+
+<h3>5.3 ステップ JSON の形</h3>
+<p>設計書の「6欄・課題の形式・★の有無・鉄則カードの文」を持つ。本文は短い Markdown（数式は使わない）。</p>
+<pre>{
+  "id": "011", "week": 2, "title": "どちらを選んでも得な手", "star": false,
+  "scene":   { "text": "…", "table": { … } },
+  "decide":  [ { "id": "a", "type": "choice" | "predict" | "number" | "table" | "match" | "text", … } ],
+  "result":  { "text": "…", "highlight": … , "reference": { "label": "…", "data": …, "source": "…" } },
+  "reveal":  "…（判断の回答を {a} のように差し込める）",
+  "name":    { "term": "支配戦略", "en": "dominant strategy", "definition": "…", "example": "…" },
+  "check":   [ { "question": "…", "options": [ { "text": "…", "correct": true, "why": "…" } ] } ],
+  "card":    null | "…鉄則の一文…",
+  "next":    "…次への橋渡し（任意）…"
+}</pre>
+
+<h3>5.4 画面部品（第1段階）</h3>
+<table>
+  <tr><th>部品</th><th>使うステップ</th><th>内容</th></tr>
+  <tr><td>選択</td><td>多数</td><td>自分の手を選ぶ。正解なし、記録のみ</td></tr>
+  <tr><td>予測</td><td>1, 3, 5, 7</td><td>他の人の選択の割合（スライダー）や平均を予想。結果で参考の分布との差を表示</td></tr>
+  <tr><td>数値入力</td><td>7, 15</td><td>許容幅つきで判定</td></tr>
+  <tr><td>利得表エディタ</td><td>10〜18</td><td>2×2〜3×3（ステップ15は6×6）。空欄の記入、欄の色付け、最善手の印、行・列を消す操作。欄ごとに判定</td></tr>
+  <tr><td>書き出し表</td><td>8</td><td>「誰が・何を選べ・何が嬉しいか」を場面ごとに記入。ステップ8は確認問題で完了</td></tr>
+  <tr><td>記述</td><td>13 など</td><td>自由記述。端末に保存し、判定しない</td></tr>
+  <tr><td>4択の確認</td><td>全ステップ</td><td>選択肢ごとに理由を一文で返す。正解するまで解き直せる</td></tr>
+  <tr><td>分布グラフ</td><td>★</td><td>参考の分布を棒グラフで表示（SVG を自前で描く。外部ライブラリなし）</td></tr>
+</table>
+
+<h3>5.5 ★ステップ（サーバーなしの代わり）</h3>
+<ul>
+  <li>★の「結果」は、自分の選択と予測を、bot の手と「参考の分布」に並べて見せる</li>
+  <li>参考の分布は「理論どおり」と「人間らしい分布」の2つを並べ、<strong>「ゼミ全員の結果ではありません」</strong>と明記する。人間らしい分布の値は架空であることも書く</li>
+  <li>ステップ7は設計書どおり「銘柄から選ぶ」形にする。0〜100の数当て（Nagel 1995 などの実験データがある形）にはしない。原則5（数当てを使わない）を優先するためで、その代わり分布に研究の数値は使えない。美人投票の考え方の出典として Keynes『一般理論』第12章を示す</li>
+  <li>bot は、設計書の3種のうち「理論どおり」「人間らしい分布」を作る（「相手の偏りを学習する」はステップ25で使うため第2段階）</li>
+  <li>結果の部品はデータの出どころを差し替え可能にする。第1段階では「参考の分布」と「教員が入力したゼミの集計」の2つ。教員の入力がある端末では「ゼミの集計（教員の手入力）」と表示し、ない端末では「ゼミ全員の結果ではありません」と表示する。あとでサーバーを足すときは3つめの出どころとして加える</li>
+</ul>
+
+<h3>5.6 進捗と学生番号</h3>
+<ul>
+  <li>localStorage <code>gt108.v1</code> に、ステップごとの完了・完了日時・選んだ手・予測・確認問題の正誤と回数・所要時間・記述回答を保存する（設計書の記録項目のうち、送信以外）</li>
+  <li>学生番号の入力は第1段階では求めない。送る先がなく、試用後に回答を回収もしないため（安藤が決定）。進捗の書き出し・読み込みは da108 と同じ機能だけ。サーバーを作る段階で入力画面を足す</li>
+</ul>
+
+<h3>5.7 テストと確認</h3>
+<ul>
+  <li>単体テスト：全 JSON がスキーマに合う、確認問題に正解がちょうど1つある、利得表の判定、bot の手の分布</li>
+  <li>用語の先出しの検査：<code>name.term</code> の語が、そのステップの <code>scene</code>・<code>decide</code> と、それより前のステップに出ていないかを機械的に調べる</li>
+  <li>完成前に、スマートフォン幅とPC幅で16ステップすべてを通しで操作して確かめる</li>
+</ul>
+
+<h2>6. 作り手に任せること</h2>
+<ul>
+  <li>16ステップの本文・数値・確認問題の作問（設計書の表とステップ11の記入例に沿う）。作った文面は安藤が後で読み直す前提で、README に「教員レビュー未実施」と書く</li>
+  <li>部品の細かな見た目（トークンの範囲内）、コンポーネントの分け方</li>
+  <li>「人間らしい分布」の具体的な値（出典がない場合は架空と明記）</li>
+</ul>
+
+<h2>7. 本書で決めた作り手側の判断</h2>
+<ul class="call">
+  <li>学生番号の入力は第1段階で省く（送り先がないため）</li>
+  <li>「相手の偏りを学習する」bot は第2段階に回す</li>
+  <li>目次には108ステップ全部の題名を出し、17以降は準備中にする（da108 と同じ）</li>
+  <li>5部の割り当て：第1部 体験（第1週）、第2部 同時に選ぶ（第2〜5週）、第3部 順番に選ぶ（第6〜8週）、第4部 情報に差がある（第9〜11週）、第5部 ルールを設計する（第12〜13週）、総合（第14週）。設計書の本文「体験→同時→順番→情報→設計」と週のテーマから決めた</li>
+  <li>先の週を開けないようにする制限は付けない（da108 と同じ。設計書の「先取り」はゼミでの申し合わせとして扱う）</li>
+  <li>git は gt108 で新しく始める（ローカルのみ。GitHub のリポジトリ作成と push は指示を受けてから）</li>
+</ul>
+</body>
+</html>

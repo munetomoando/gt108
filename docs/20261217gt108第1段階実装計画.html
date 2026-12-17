@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="author" content="安藤至大">
+<title>gt108 第1段階 実装計画</title>
+<style>
+  body { font-family: "Noto Sans JP", sans-serif; background: #fffcf5; color: #1d2140; max-width: 52em; margin: 2em auto; padding: 0 1em; line-height: 1.85; }
+  h1, h2, h3 { font-family: "Zen Maru Gothic", sans-serif; }
+  code, pre { background: #eef1fd; border-radius: 4px; }
+  pre { padding: .6em 1em; overflow-x: auto; font-size: 13px; line-height: 1.6; }
+</style>
+</head>
+<body>
+<h1>gt108 第1段階 実装計画</h1>
+<p>2026-12-17 · 安藤至大</p>
+<p><strong>目的：</strong>第1〜2週の16ステップを、R108 と同じ見た目の静的サイトとして作る。<br>
+<strong>作り：</strong>Vite＋React＋TypeScript。ステップは <code>content/steps/NNN.json</code>、ゲームの計算（最善手・支配・逐次消去・均衡）は純粋関数にまとめ、画面部品はそれを呼ぶだけにする。<br>
+<strong>設計：</strong><code>docs/20261217gt108第1段階設計.html</code>（実行する人は両方読む）</p>
+
+<h2>全体の制約</h2>
+<ul>
+  <li>色・書体・部品は da108 の <code>styles.css</code> のトークンだけ。gt108 で足す CSS もトークンだけを使う</li>
+  <li>base は <code>/gt108/</code>（build・preview）、開発時は <code>/</code>。HashRouter</li>
+  <li>localStorage のキーは <code>gt108.v1</code>（進捗）と <code>gt108.tally.v1</code>（教員の集計）</li>
+  <li>用語は「命名」の段より前に出さない。題名も場面で書く</li>
+  <li>参考の分布には必ず「ゼミ全員の結果ではありません」、架空の値には「架空」</li>
+  <li>依存は react・react-dom・react-router-dom・markdown-it だけ（開発用に vite・vitest・typescript・ajv）</li>
+</ul>
+
+<h2>見落としやすい点（テストで押さえる）</h2>
+<ol>
+  <li>判断を途中まで答えて画面を離れ、戻ったとき：答えた分が残り、結果は全部答えるまで出ない</li>
+  <li>利得表の空欄に全角数字・負の数・空白が入ったとき：全角を半角に直して判定し、空欄は「未記入」</li>
+  <li>確認問題を何度も間違えたとき：回数が増え、正解すれば完了。完了後に戻っても完了のまま</li>
+  <li>教員の集計が0人や未入力のとき：割合を出さず「未入力」と表示（0での割り算をしない）</li>
+  <li>壊れた・古い進捗 JSON を読み込んだとき：エラーを日本語で出し、端末の記録は消さない</li>
+</ol>
+
+<h2>作業</h2>
+
+<h3>1. 土台</h3>
+<p>作る：<code>package.json</code>、<code>vite.config.ts</code>、<code>tsconfig.json</code>、<code>index.html</code>、<code>.gitignore</code>、<code>DESIGN.md</code>、<code>CLAUDE.md</code>、<code>.github/workflows/ci.yml</code>（test→build→deploy。r108 の build・deploy ジョブと同じ）、<code>src/main.tsx</code>、<code>src/App.tsx</code>（ヘッダー：目次・進捗・鉄則カード。フッター：著者・ライセンス・教員用リンク）、<code>src/styles.css</code>（da108 の全体をコピーし、R 固有の部分を削って gt108 の部品を末尾に足す）。<br>
+確かめる：<code>npm run build</code> が通る。git を始めて最初のコミット。</p>
+
+<h3>2. 教材の型と読み込み</h3>
+<p>作る：<code>src/content/types.ts</code>、<code>content/weeks.json</code>（5部・14週・108件の題名と★）、<code>schema/step.schema.json</code>、<code>src/content/loader.ts</code>、<code>scripts/validate-content.mjs</code>。</p>
+<pre>type Payoff = [number, number];               // [行の人, 列の人]
+type Matrix = { rowPlayer: string; colPlayer: string; rows: string[]; cols: string[]; cells: Payoff[][] };
+type Decide =
+  | { id; type: 'choice'; prompt; options: string[] }                      // 正解なし
+  | { id; type: 'predict'; prompt; options: [string, string] }             // options[0] を選ぶ人の割合 0–100
+  | { id; type: 'number'; prompt; unit?; min; max; answer?; tol? }         // answer なしは記録のみ
+  | { id; type: 'quiz'; prompt; options: Option[] }                        // 判断の中の4択（理由つき）
+  | { id; type: 'table'; prompt; matrix: Matrix; mode: 'fill'|'best'|'eliminate'; blanks?: [r, c, p][] }
+  | { id; type: 'text'; prompt; placeholder? }
+  | { id; type: 'writeout'; prompt; scenes: string[] };                    // 誰が・何を選べ・何が嬉しいか
+type Option = { text: string; correct?: boolean; why: string };
+type Step = { id; week; title; star; scene: { text; matrix? }; decide: Decide[];
+  result: { text; matrix?; bot?: Bot; reference?: Reference[] }; reveal: string;
+  name: { term; en; definition; example } | null; check: { question; options: Option[] }[];
+  card: string | null; next?: string };
+type Bot = { decide: string; matrix: Matrix; theory: number[]; human: number[] };   // 列の手の確率
+type Reference = { decide: string; labels: string[]; theory: number[]; human: number[]; fictional: boolean; source?: string };</pre>
+<p>テスト（<code>tests/unit/content.test.ts</code>）：全ステップがスキーマに合う／確認問題と quiz に正解がちょうど1つ／<code>name.term</code> が、それより前のステップの全文・自ステップの scene・decide・result・reveal・全108件の題名に出てこない／確率の配列の和が1（許容 1e-9）。</p>
+
+<h3>3. ゲームの計算</h3>
+<p>作る：<code>src/game/matrix.ts</code> と <code>tests/unit/matrix.test.ts</code>。</p>
+<pre>bestResponses(m, player: 0|1): boolean[][]         // 各欄でその人が最善手か
+dominantStrategy(m, player): number | null          // 強支配する手の番号
+strictlyDominated(m, player, alive: {rows: number[]; cols: number[]}): number[]
+iesds(m): { rows: number[]; cols: number[] }        // 逐次消去で残る手
+pureNash(m): [number, number][]
+sampleIndex(probs: number[], rand = Math.random): number</pre>
+<p>テストの値：ステップ11の表（据え置き5/5、片方だけ値下げ7/2、両方値下げ3/3）で dominantStrategy=値下げ、pureNash=[[1,1]]。ステップ15の 6×6（利益 = q×(12−q−相手のq)）で iesds = rows [3], cols [3]（量4）。</p>
+
+<h3>4. 進捗と教員の集計</h3>
+<p>作る：<code>src/store/progress.ts</code>、<code>src/store/tally.ts</code>、<code>tests/unit/store.test.ts</code>。</p>
+<pre>StepProgress = { done; doneAt?; openedAt?; seconds?; answers: Record&lt;string, unknown&gt;; checks: Record&lt;string, { ok: boolean; tries: number }&gt; }
+saveAnswer(stepId, decideId, value) / recordCheck(stepId, qIndex, ok, totalChecks) / markOpened(stepId)
+exportJson() / importJson(text, 'merge')   // da108 と同じ考え方
+Tally = Record&lt;stepId, Record&lt;decideId, number[]&gt;&gt;   // 選択肢ごとの人数。predict は [選んだ人, 選ばなかった人]
+setTally / getTally / clearTally</pre>
+<p>テスト：見落としやすい点 3・4・5。</p>
+
+<h3>5. 画面部品</h3>
+<p>作る：<code>src/components/</code> に Markdown、ChoiceInput、PredictInput、NumberInput、QuizInput、PayoffTable（fill・best・eliminate の3つの使い方）、TextInput、WriteOut、CheckQuiz、DistChart（SVG の横棒）、BotResult。全角数字の直しは <code>src/game/parse.ts</code> の <code>parseNum(s): number | null</code>（テストは見落としやすい点 2）。</p>
+
+<h3>6. 画面</h3>
+<p>作る：<code>src/pages/</code> に Toc、Step、Progress、Cards、Tally。Step は6段を順に開く：判断が全部済むまで「結果」以降を出さない（見落としやすい点 1）。確認に全問正解で CLEAR!。</p>
+
+<h3>7. 16ステップの内容</h3>
+<p>作る：<code>content/steps/001.json</code>〜<code>016.json</code>。設計書の表と記入例（ステップ11）に沿う。数値は単体テストで検算する（3で作った関数で、表の均衡・支配・消去の結果が本文の主張と合うか）。</p>
+
+<h3>8. 仕上げ</h3>
+<p>README（実装範囲、「教員レビュー未実施」）、LICENSE（MIT）・LICENSE-CONTENT（CC BY 4.0、r108 と同じ書き方）。<code>npm test</code>・<code>npm run build</code>、ブラウザで PC 幅とスマートフォン幅（375px）で16ステップを通して操作し、教員の集計画面も確かめる。作業日誌を更新する。</p>
+</body>
+</html>
