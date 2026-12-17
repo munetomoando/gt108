@@ -27,16 +27,17 @@ function Stage({ no, children }: { no: number; children: React.ReactNode }) {
 export default function Step() {
   const { id = '' } = useParams();
   const progress = useProgress();
-  const [step, setStep] = useState<StepT | null | undefined>(undefined);
+  // 読み込んだステップを番号つきで持つ。番号が変わった直後に、前のステップの中身を新しい番号で出さないため
+  const [loaded, setLoaded] = useState<{ id: string; step: StepT | null } | null>(null);
+  const step = loaded && loaded.id === id ? loaded.step : undefined;
   const cat = catalogStep(id);
   const week = weekOf(id);
 
   useEffect(() => {
     let alive = true;
-    setStep(undefined);
     loadStep(id).then((s) => {
       if (!alive) return;
-      setStep(s);
+      setLoaded({ id, step: s });
       if (s) {
         document.title = `${Number(id)}. ${s.title} | 読み合いの108ステップ`;
         markOpened(id);

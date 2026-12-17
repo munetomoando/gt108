@@ -30,15 +30,9 @@ export function neighbor(id: string, d: -1 | 1) {
   return i < 0 ? undefined : allSteps[i + d];
 }
 
-/** 鉄則カードを持つステップ（週の最後のステップ）を、ステップ本体から集める */
+/** 鉄則カードを持つステップ（週の最後のステップ）を、ステップ本体から集める。読み込みは同時に行う */
 export async function loadCards(): Promise<{ week: Week; stepId: string; text: string }[]> {
-  const out: { week: Week; stepId: string; text: string }[] = [];
-  for (const w of weeks) {
-    for (const s of w.steps) {
-      if (!availableIds.has(s.id)) continue;
-      const st = await loadStep(s.id);
-      if (st?.card) out.push({ week: w, stepId: s.id, text: st.card });
-    }
-  }
-  return out;
+  const targets = weeks.flatMap((w) => w.steps.filter((s) => availableIds.has(s.id)).map((s) => ({ w, id: s.id })));
+  const loaded = await Promise.all(targets.map(async (t) => ({ ...t, st: await loadStep(t.id) })));
+  return loaded.filter((x) => x.st?.card).map((x) => ({ week: x.w, stepId: x.id, text: x.st!.card! }));
 }

@@ -31,7 +31,7 @@ export default function Tally() {
       </div>
     );
   }
-  return <TallyStep id={id} />;
+  return <TallyStep key={id} id={id} />;
 }
 
 function TallyStep({ id }: { id: string }) {
