@@ -71,7 +71,7 @@ export function contentProblems(steps, catalog) {
       if (r.human.length !== r.labels.length) out.push(`${s.id}: reference の割合の数がラベルの数と違います`);
       if (!r.fictional && !r.source) out.push(`${s.id}: 架空でない参考の分布には source が必要です`);
     }
-    const PLAY = ['repeat', 'tournament', 'chain', 'auction'];
+    const PLAY = ['repeat', 'tournament', 'chain', 'bargain', 'auction'];
     if (s.star && !s.result.reference?.length && !s.result.bot && !s.decide.some((d) => PLAY.includes(d.type)))
       out.push(`${s.id}: ★ステップには reference か bot か対戦の判断が必要です`);
     // 木：後ろ向き帰納法の答えが1つに決まる（同点がない）。終点の数字の数は人数と同じ

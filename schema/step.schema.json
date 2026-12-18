@@ -116,6 +116,7 @@
             "repeat",
             "tournament",
             "chain",
+            "bargain",
             "auction",
             "matching"
           ]
@@ -361,6 +362,17 @@
           },
           "minItems": 2,
           "maxItems": 2
+        },
+        "totals": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0
+          },
+          "minItems": 2
+        },
+        "partner": {
+          "type": "string"
         }
       },
       "additionalProperties": false,
@@ -573,6 +585,21 @@
               "left",
               "right",
               "mode"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "bargain"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "totals",
+              "partner"
             ]
           }
         }

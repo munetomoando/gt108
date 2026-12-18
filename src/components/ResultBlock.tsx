@@ -27,6 +27,11 @@ export function fillTemplate(text: string, step: Step, answers: Record<string, u
       if (m.pair) return `${m.pair[0]}と${m.pair[1]}`;
       return all;
     }
+    if (d.type === 'bargain') {
+      const b = v as { round: number | null; you: number; them: number };
+      const u = d.unit ?? '';
+      return b.round === null ? `最後まで合意できず、どちらも0${u}` : `${b.round + 1}回目に合意し、あなた ${b.you}${u}、${d.partner} ${b.them}${u}`;
+    }
     if (d.type === 'chain') return String((v as { total: number }).total);
     if (d.type === 'auction') return String((v as { total: number }).total);
     if (d.type === 'tournament') { const r = (v as { ranking: { name: string }[] }).ranking; return `${r.findIndex((x) => x.name === 'あなた') + 1}位（${r.length}者中）`; }

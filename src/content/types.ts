@@ -53,6 +53,8 @@ export type ChainDecide = Base & {
   theirs: [number, number, number];
   enterProb: { base: number; afterFight: number };
 };
+/** 交互提案交渉。あなたが1回目（と3回目…）に提案し、相手（bot）が2回目（と4回目…）に提案する。totals は各回に分ける総額 */
+export type BargainDecide = Base & { type: 'bargain'; totals: number[]; partner: string; unit?: string };
 /** オークション。first は最高額の人がその額、second は2番目の額を払う。english は競り上げ。common は価値が皆に共通で、各自は見積もりだけを知る */
 export type AuctionDecide = Base & {
   type: 'auction';
@@ -81,7 +83,7 @@ export type MatchingDecide = Base & {
 };
 export type Decide =
   | ChoiceDecide | PredictDecide | NumberDecide | QuizDecide | TableDecide | TextDecide | WriteOutDecide
-  | TreeDecide | RepeatDecide | TournamentDecide | ChainDecide | AuctionDecide | MatchingDecide;
+  | TreeDecide | RepeatDecide | TournamentDecide | ChainDecide | BargainDecide | AuctionDecide | MatchingDecide;
 
 /** 折れ線のグラフ（反応曲線など）。points は印をつける点 */
 export type Plot = {

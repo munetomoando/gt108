@@ -4,7 +4,7 @@ import { parseNum } from '../game/parse';
 import Markdown from './Markdown';
 import { BestTable, EliminateTable, FillTable, type TableAnswer } from './PayoffTable';
 import { TreeSolve, type TreeAnswer } from './GameTree';
-import { ChainPlay, RepeatPlay, TournamentPlay, type ChainAnswer, type RepeatAnswer, type TournamentAnswer } from './Play';
+import { BargainPlay, ChainPlay, RepeatPlay, TournamentPlay, type BargainAnswer, type ChainAnswer, type RepeatAnswer, type TournamentAnswer } from './Play';
 import { AuctionPlay, MatchingPlay, type AuctionAnswer, type MatchingAnswer } from './Market';
 
 /** 判断の答え。choice は選んだ番号、predict・number は数、quiz・table は正誤つき、text は文字、writeout は行ごとの3欄 */
@@ -50,6 +50,8 @@ function Body({ d, saved, onSave }: Props) {
       return <TournamentPlay d={d} saved={saved as TournamentAnswer | undefined} onSave={onSave} />;
     case 'chain':
       return <ChainPlay d={d} saved={saved as ChainAnswer | undefined} onSave={onSave} />;
+    case 'bargain':
+      return <BargainPlay d={d} saved={saved as BargainAnswer | undefined} onSave={onSave} />;
     case 'auction':
       return <AuctionPlay d={d} saved={saved as AuctionAnswer | undefined} onSave={onSave} />;
     case 'matching':

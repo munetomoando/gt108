@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react';
-import type { BotName, ChainDecide, Matrix, RepeatDecide, TournamentDecide } from '../content/types';
+import type { BargainDecide, BotName, ChainDecide, Matrix, RepeatDecide, TournamentDecide } from '../content/types';
 import { BOT_DESC, BOT_LABEL, botMove, playRound, runTournament, type History } from '../game/bots';
 import { seeded } from '../game/auction';
+import { botAccepts, botOffer } from '../game/bargain';
+import { parseNum } from '../game/parse';
 
 /* =========================================================
    繰り返しの対戦
@@ -214,6 +216,81 @@ export function ChainPlay({ d, saved, onSave }: { d: ChainDecide; saved?: ChainA
         </div>
       )}
       {done && <p className="feedback feedback-pass" role="status"><strong>{d.towns}つの町が終わりました。</strong>あなたの合計は {sum(towns)} です。</p>}
+    </div>
+  );
+}
+
+/* =========================================================
+   交互提案交渉
+   ========================================================= */
+/** log は各回の [提案した側, 相手に渡す額, 受け入れたか]。round は合意した回（0から）、合意できなければ null */
+export type BargainAnswer = { log: { by: 'you' | 'bot'; offer: number; accepted: boolean }[]; round: number | null; you: number; them: number };
+
+export function BargainPlay({ d, saved, onSave }: { d: BargainDecide; saved?: BargainAnswer; onSave: (a: BargainAnswer) => void }) {
+  const [log, setLog] = useState<BargainAnswer['log']>(saved?.log ?? []);
+  const [s, setS] = useState('');
+  const u = d.unit ?? '';
+  const k = log.length;
+  const last = log[log.length - 1];
+  const done = saved !== undefined || (last?.accepted ?? false) || k >= d.totals.length;
+  const yourTurn = k % 2 === 0;
+  const total = d.totals[k];
+  const n = parseNum(s);
+  const inRange = n !== null && n >= 0 && n <= (total ?? 0) && Number.isInteger(n);
+
+  const settle = (next: BargainAnswer['log']) => {
+    setLog(next);
+    const j = next.length - 1;
+    const a = next[j];
+    if (a.accepted) {
+      const t = d.totals[j];
+      onSave({ log: next, round: j, you: a.by === 'you' ? t - a.offer : a.offer, them: a.by === 'you' ? a.offer : t - a.offer });
+    } else if (next.length >= d.totals.length) onSave({ log: next, round: null, you: 0, them: 0 });
+  };
+  const propose = () => { if (n === null) return; settle([...log, { by: 'you', offer: n, accepted: botAccepts(d.totals, k, n) }]); setS(''); };
+  const answer = (accepted: boolean) => settle([...log, { by: 'bot', offer: botOffer(d.totals, k), accepted }]);
+
+  return (
+    <div className="play">
+      <p className="play-meta">分ける総額は、{d.totals.map((t, i) => `${i + 1}回目 ${t}${u}`).join('、')}。{d.totals.length}回目で断られると、どちらも0{u}です。</p>
+      {log.length > 0 && (
+        <ol className="chain-list">
+          {log.map((a, i) => (
+            <li key={i}>
+              {i + 1}回目（総額 {d.totals[i]}{u}）：{a.by === 'you' ? `あなたが${d.partner}に ${a.offer}${u} を渡すと提案し、${d.partner}は${a.accepted ? '受け入れました' : '断りました'}` : `${d.partner}があなたに ${a.offer}${u} を渡すと提案し、あなたは${a.accepted ? '受け入れました' : '断りました'}`}
+            </li>
+          ))}
+        </ol>
+      )}
+      {!done && yourTurn && (
+        <div className="num-input">
+          <p className="note">{k + 1}回目はあなたの提案です。総額 {total}{u} のうち、{d.partner}に何{u}渡しますか。</p>
+          <div className="num-row">
+            <input inputMode="decimal" value={s} aria-label={`${d.partner}に渡す額`} onChange={(e) => setS(e.target.value)} />
+            {u && <span>{u}</span>}
+          </div>
+          {s.trim() !== '' && !inRange && <p className="note note-error">0から{total}までの整数を、半角か全角の数字で入れてください。</p>}
+          <div className="actions"><button type="button" className="btn btn-primary" disabled={!inRange} onClick={propose}>提案する</button></div>
+        </div>
+      )}
+      {!done && !yourTurn && (
+        <div>
+          <p className="note">{k + 1}回目は{d.partner}の提案です。総額 {total}{u} のうち、あなたに {botOffer(d.totals, k)}{u}、{d.partner}が {total - botOffer(d.totals, k)}{u} です。</p>
+          <div className="actions">
+            <button type="button" className="btn btn-primary" onClick={() => answer(true)}>受け入れる</button>
+            <button type="button" className="btn btn-primary" onClick={() => answer(false)}>断る</button>
+          </div>
+        </div>
+      )}
+      {done && (() => {
+        const r = saved ?? (last?.accepted ? { round: k - 1, you: last.by === 'you' ? d.totals[k - 1] - last.offer : last.offer } : { round: null, you: 0 });
+        return (
+          <p className="feedback feedback-pass" role="status">
+            <strong>交渉が終わりました。</strong>
+            {r.round === null ? `最後まで合意できず、どちらも0${u}です。` : `${r.round + 1}回目に合意し、あなたの取り分は ${r.you}${u} です。`}
+          </p>
+        );
+      })()}
     </div>
   );
 }
